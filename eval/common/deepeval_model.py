@@ -5,6 +5,7 @@ import threading
 import time
 
 from app.config import AppConfig, load_config
+from app.llm import _response_text
 
 try:
     from deepeval.models import DeepEvalBaseLLM
@@ -37,7 +38,7 @@ _MIN_INTERVAL_S = _load_min_interval_s()
 
 
 class OpenAICompatibleDeepEvalLLM(DeepEvalBaseLLM):  # type: ignore[misc]
-    """DeepEval LLM wrapper backed by workshop LLM_* environment variables."""
+    """DeepEval LLM wrapper supporting plain text and multipart replies."""
 
     # Etat partagé par toutes les instances (une par métrique) pour borner le
     # débit global d'appels LLM lorsque le throttling est activé.
@@ -73,8 +74,7 @@ class OpenAICompatibleDeepEvalLLM(DeepEvalBaseLLM):  # type: ignore[misc]
             temperature=self._config.llm_temperature,
             max_tokens=self._config.llm_max_tokens,
         )
-        content = response.choices[0].message.content
-        return (content or "").strip()
+        return _response_text(response.choices[0].message.content)
 
     async def a_generate(self, prompt: str, schema=None) -> str:  # noqa: ANN001
         return self.generate(prompt, schema=schema)
